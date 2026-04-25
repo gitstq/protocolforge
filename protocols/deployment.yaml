@@ -1,0 +1,49 @@
+name: deployment
+version: "1.0.0"
+description: "Production deployment protocol with rollback safety"
+triggers:
+  - deploy
+  - release
+on_violation: block
+tags:
+  - operations
+  - production
+  - deployment
+
+steps:
+  - name: pre_flight_check
+    description: "Verify all pre-deployment conditions"
+    step_type: gate
+    required: true
+
+  - name: backup
+    description: "Create backup before deployment"
+    step_type: action
+    required: true
+    dependencies:
+      - pre_flight_check
+
+  - name: deploy
+    description: "Execute deployment"
+    step_type: action
+    required: true
+    dependencies:
+      - backup
+    timeout: 300
+    retries: 3
+
+  - name: smoke_test
+    description: "Run smoke tests after deployment"
+    step_type: validation
+    required: true
+    dependencies:
+      - deploy
+    timeout: 60
+
+  - name: rollback_check
+    description: "Verify deployment success or trigger rollback"
+    step_type: gate
+    required: true
+    dependencies:
+      - smoke_test
+    on_failure: rollback

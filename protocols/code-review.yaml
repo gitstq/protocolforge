@@ -1,0 +1,49 @@
+name: code-review
+version: "1.0.0"
+description: "Standard code review protocol with QA verification and security scanning"
+triggers:
+  - file_edit
+  - code_change
+on_violation: block
+tags:
+  - development
+  - quality
+  - review
+
+steps:
+  - name: syntax_check
+    description: "Verify code syntax is valid"
+    step_type: validation
+    required: true
+    timeout: 30
+
+  - name: qa_review
+    description: "Run QA verification"
+    step_type: gate
+    required: true
+    dependencies:
+      - syntax_check
+    on_failure: block
+
+  - name: security_scan
+    description: "Scan for security vulnerabilities"
+    step_type: review
+    required: true
+    dependencies:
+      - syntax_check
+
+  - name: performance_check
+    description: "Check for performance issues"
+    step_type: review
+    required: false
+    dependencies:
+      - qa_review
+
+  - name: final_approval
+    description: "Final approval gate"
+    step_type: gate
+    required: true
+    dependencies:
+      - security_scan
+      - performance_check
+    on_failure: block
